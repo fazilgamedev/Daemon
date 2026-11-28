@@ -55,6 +55,9 @@ public:
 	float SightOffset;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float AimedFOV;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float VerticalRecoil;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -122,6 +125,8 @@ public:
 	virtual TArray<float> GetRecoilVals_Implementation() override;
 	
 	virtual float GetSightOffset_Implementation() override;
+	
+	virtual float GetAimedFOV_Implementation() override;
 	
 	
 };

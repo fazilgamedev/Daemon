@@ -68,6 +68,9 @@ public:
 	UCameraComponent* Camera;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float DefaultFOV;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	UPostProcessComponent* PPComp;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -205,10 +208,7 @@ protected:
 	
 	UFUNCTION(NetMulticast, Reliable)
 	void MC_OnDeath(int32 AnimIndex);
-	
-	UFUNCTION(Client, Reliable)
-	void CT_OnDeath();
-	
+
 	UFUNCTION(Server, Reliable)
 	void SR_Use();
 	

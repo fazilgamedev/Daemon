@@ -8,6 +8,7 @@
 #include "DrawDebugHelpers.h"
 #include "AnimInstances/MannequinAnimInstance.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/CameraShakes/MCS_OnFire.h"
 #include "Characters/BasePlayer.h"
 
 
@@ -88,11 +89,11 @@ void AWeapon::LineTrace(ABasePlayer* User)
 		StopUse();
 		return;
 	}
-	FVector S = User->Camera->GetComponentLocation();
-	FVector E = S + Range * User->GetBaseAimRotation().Quaternion().GetForwardVector();
 	FCollisionQueryParams Params;
 	Params.AddIgnoredActor(this);
 	Params.AddIgnoredActor(User);
+	FVector S = User->Camera->GetComponentLocation();
+	FVector E = User->Camera->GetForwardVector() * Range + S;
 	if (bTraceDebug) DrawDebugLine(GetWorld(), S, E, FColor::Red, false, 2.f, 0, 1.f);
 	bool bHit = GetWorld()->LineTraceSingleByChannel(OutHit, S, E, ECC_Visibility, Params);
 	if (bHit)
@@ -123,10 +124,17 @@ float AWeapon::GetSightOffset_Implementation()
 	return SightOffset;
 }
 
+float AWeapon::GetAimedFOV_Implementation()
+{
+	return AimedFOV;
+}
+
 void AWeapon::MC_Fire_Implementation(ABasePlayer* User, bool bHit, FVector SpawnLocation, FRotator SpawnRotation)
 {
-	if (User && User->MannyAnimRef) User->MannyAnimRef->Firing();
+	if (!User) return;
+	if (User->MannyAnimRef) User->MannyAnimRef->Firing();
 	else UE_LOG(LogTemp, Warning, TEXT("AnimBP Not valid"));
+	if (User->IsLocallyControlled() &&  User->PC_Ref) User->PC_Ref->ClientStartCameraShake(UMCS_OnFire::StaticClass(), 1.3f);
 	AddRecoil(User);
 	if (bHit)
 	{

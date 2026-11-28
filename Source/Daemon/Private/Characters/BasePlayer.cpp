@@ -12,11 +12,13 @@
 #include "ActorComponents/Movements/BasePlayerMovementComponent.h"
 #include "Actors/Interactables/Interactable.h"
 #include "Actors/Items/Item.h"
+#include "Actors/Items/Weapon.h"
 #include "AnimInstances/MannequinAnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "Controllers/BasePlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Interfaces/WeaponInterface.h"
 
 ABasePlayer::ABasePlayer(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer.SetDefaultSubobjectClass<UBasePlayerMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
@@ -45,11 +47,11 @@ ABasePlayer::ABasePlayer(const FObjectInitializer& ObjectInitializer) : Super(Ob
 	SlideDirection = FVector::ZeroVector;
 	
 	DeathAnims.Init(nullptr, 3);
+	
 }
 
 void ABasePlayer::OnRep_bIsAiming()
 {
-	// if (!(CurrentItem && CurrentItem->ItemType == EItemType::Weapon)) return;
 	OnAimStateChanged.Broadcast(bIsAiming);
 }
 
@@ -96,11 +98,6 @@ void ABasePlayer::BeginPlay()
 void ABasePlayer::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	
-	if (bIsSliding && IsLocallyControlled())
-	{
-		AddMovementInput(SlideDirection, 1.f);
-	}
 	
 	float Speed = GetVelocity().Size2D();
 	float TargetFreq = 0.f;
@@ -207,7 +204,6 @@ void ABasePlayer::SR_Slide_Implementation()
 
 void ABasePlayer::SR_StopADS_Implementation()
 {
-	// if (!(CurrentItem && CurrentItem->ItemType == EItemType::Weapon)) return;
 	bIsAiming = false;
 	if (HasAuthority()) OnRep_bIsAiming(); 
 }
@@ -255,8 +251,7 @@ void ABasePlayer::SR_OnDeath_Implementation()
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	if (DeathAnims.Num() > 0) MC_OnDeath(FMath::RandRange(0, DeathAnims.Num() - 1));
-	CT_OnDeath();
+	MC_OnDeath(FMath::RandRange(0, DeathAnims.Num() - 1));
 	FTimerHandle FDeathDestroyHandle;
 	GetWorldTimerManager().SetTimer(FDeathDestroyHandle,    FTimerDelegate::CreateWeakLambda(this, [this](){ Destroy(); }), AfterDeathDestroyDelay, false);
 }
@@ -266,28 +261,27 @@ void ABasePlayer::MC_OnDeath_Implementation(int32 AnimIndex)
 	UE_LOG(LogTemp, Warning, TEXT("Dying with Animation"));
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	if (DeathAnims.IsValidIndex(AnimIndex)) GetMesh()->PlayAnimation(DeathAnims[AnimIndex], false);
-}
-
-void ABasePlayer::CT_OnDeath_Implementation()
-{
-	FInputModeUIOnly IMUIOnly;
-	IMUIOnly.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-	if (IsLocallyControlled() && PC_Ref && PC_Ref->IsLocalController())
+	if (DeathAnims.Num() > 0 && DeathAnims.IsValidIndex(AnimIndex)) GetMesh()->PlayAnimation(DeathAnims[AnimIndex], false);
+	if (IsLocallyControlled())
 	{
-		PC_Ref->SetInputMode(IMUIOnly);
-		PC_Ref->bShowMouseCursor = true;
+		if (PC_Ref && PC_Ref->IsLocalController())
+		{
+			FInputModeUIOnly IMUIOnly;
+			IMUIOnly.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+			PC_Ref->SetInputMode(IMUIOnly);
+			PC_Ref->bShowMouseCursor = true;
+		}
+		CameraBoom->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, FName("root"));
+		Camera->AttachToComponent(CameraBoom, FAttachmentTransformRules::SnapToTargetNotIncludingScale, USpringArmComponent::SocketName);
+		CameraBoom->SetRelativeLocation(FVector::ZeroVector);
+		Camera->SetRelativeLocation(FVector::ZeroVector);
+		Camera->SetRelativeRotation(FRotator::ZeroRotator);
+		CameraBoom->bUsePawnControlRotation = false;
+		Camera->bUsePawnControlRotation = false;
+		CameraBoom->bDoCollisionTest = false;
+		CameraBoom->SetRelativeRotation(FRotator(-90.f, 0.f, 0.f));
+		CameraBoom->TargetArmLength = 300.f;
 	}
-	CameraBoom->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, FName("root"));
-	Camera->AttachToComponent(CameraBoom, FAttachmentTransformRules::SnapToTargetNotIncludingScale, USpringArmComponent::SocketName);
-	CameraBoom->SetRelativeLocation(FVector::ZeroVector);
-	Camera->SetRelativeLocation(FVector::ZeroVector);
-	Camera->SetRelativeRotation(FRotator::ZeroRotator);
-	CameraBoom->bUsePawnControlRotation = false;
-	Camera->bUsePawnControlRotation = false;
-	CameraBoom->bDoCollisionTest = false;
-	CameraBoom->SetRelativeRotation(FRotator(-90.f, 0.f, 0.f));
-	CameraBoom->TargetArmLength = 300.f;
 }
 
 void ABasePlayer::SR_Interact_Implementation()

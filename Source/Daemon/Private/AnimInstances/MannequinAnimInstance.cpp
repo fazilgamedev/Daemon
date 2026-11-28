@@ -106,6 +106,7 @@ void UMannequinAnimInstance::OnCurrentItemChanged()
 void UMannequinAnimInstance::InterpAiming(float DeltaTime)
 {
 	AimAlpha = FMath::FInterpTo(AimAlpha, bIsAiming ? 1.f : MinAimAlpha, DeltaTime, 10.f);
+	PlayerRef->Camera->SetFieldOfView(FMath::FInterpTo(PlayerRef->Camera->FieldOfView, bIsAiming ? IWeaponInterface::Execute_GetAimedFOV(CurrentItem) : PlayerRef->DefaultFOV, DeltaTime, 10.f));	
 	if (AimAlpha <= MinAimAlpha || AimAlpha >= 1.f) bInterpAiming = false;
 }
 

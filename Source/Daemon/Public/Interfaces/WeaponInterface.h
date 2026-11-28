@@ -29,4 +29,9 @@ public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable)
 	float GetSightOffset();
 	
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable)
+	float GetAimedFOV();
+	
+
+	
 };
