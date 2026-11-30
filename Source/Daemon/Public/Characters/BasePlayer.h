@@ -59,7 +59,7 @@ public:
 	UInputAction* IA_Sprint;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	UInputAction* IA_Slide;
+	UInputAction* IA_Crouch;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	USpringArmComponent* CameraBoom;
@@ -77,7 +77,7 @@ public:
 	UHealthComponent* HealthComponent;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	UBasePlayerMovementComponent* MovComp;
+	UBasePlayerMovementComponent* MoveComp;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	ABasePlayerController* PC_Ref;
@@ -121,18 +121,6 @@ public:
 	UFUNCTION()
 	void OnRep_bIsAiming();
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, ReplicatedUsing = OnRep_bIsSprinting)
-	bool bIsSprinting;
-	
-	UFUNCTION()
-	void OnRep_bIsSprinting();
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, ReplicatedUsing = OnRep_bIsSliding)
-	bool bIsSliding;
-	
-	UFUNCTION()
-	void OnRep_bIsSliding();
-	
 	UPROPERTY()
 	FOnAimStateChangedSignature OnAimStateChanged;
 	
@@ -157,12 +145,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float AfterDeathDestroyDelay;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	UAnimMontage* SlideMontage;
-	
-	UPROPERTY()
-	FVector SlideDirection;
-	
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -186,13 +168,17 @@ public:
 	void StartJump();
 	
 	UFUNCTION(BlueprintCallable)
-	void Sprint();
+	void StartSprint();
 	
 	UFUNCTION(BlueprintCallable)
 	void StopSprint();
 	
-	UFUNCTION()
-	void OnSlideMontageEnded(UAnimMontage* AnimMontage, bool bInterrupted);
+	UFUNCTION(BlueprintCallable)
+	void StartCrouch();
+	
+	UFUNCTION(BlueprintCallable)
+	void StopCrouch();
+	
 	
 	
 protected:
@@ -220,10 +206,5 @@ protected:
 	
 	UFUNCTION(Server, Reliable)
 	void SR_StopADS();
-	
-	UFUNCTION(Server, Reliable)
-	void SR_Slide();
-	
-	
-	
+		
 };

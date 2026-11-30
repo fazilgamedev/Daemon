@@ -8,6 +8,7 @@
 
 class AItem;
 class ABasePlayer;
+class UBasePlayerMovementComponent;
 /**
  * 
  */
@@ -20,6 +21,9 @@ public:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	ABasePlayer* PlayerRef;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	UBasePlayerMovementComponent* MoveComp;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	AItem* CurrentItem;
@@ -40,6 +44,9 @@ public:
 	float Pitch;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	FRotator Rotation;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	FTransform SightTransform;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
@@ -50,6 +57,9 @@ public:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	float LHIKAlpha;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	float RHIKAlpha;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float AimAlpha;
@@ -86,6 +96,24 @@ public:
 
 	UPROPERTY()
 	FTransform RecoilResetTransform;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	bool bIsLocallyControlled;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	bool bIsFalling;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	bool bIsMoving;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	bool bIsSpringting;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	bool bIsSliding;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	bool bIsCrouching;
 	
 	virtual void NativeInitializeAnimation() override;
 	

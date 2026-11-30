@@ -3,6 +3,7 @@
 
 #include "AnimInstances/MannequinAnimInstance.h"
 
+#include "ActorComponents/Movements/BasePlayerMovementComponent.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Actors/Items/Item.h"
 #include "Camera/CameraComponent.h"
@@ -18,6 +19,9 @@ void UMannequinAnimInstance::NativeInitializeAnimation()
 	PlayerRef->OnCurrentItemChangedSignature.AddUniqueDynamic(this, &UMannequinAnimInstance::OnCurrentItemChanged);
 	PlayerRef->OnAimStateChanged.AddUniqueDynamic(this, &UMannequinAnimInstance::OnADSChanged);
 	OldRotation = PlayerRef->IsLocallyControlled() ? PlayerRef->GetControlRotation() : PlayerRef->GetBaseAimRotation();
+	
+	MoveComp = Cast<UBasePlayerMovementComponent>(PlayerRef->GetCharacterMovement());
+	if (!MoveComp) return;
 	
 	
 	CurrentItem = PlayerRef->CurrentItem;
@@ -52,6 +56,13 @@ void UMannequinAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	AimRotation = PlayerRef->IsLocallyControlled() ? PlayerRef->GetControlRotation() : PlayerRef->GetBaseAimRotation();
 	float p = AimRotation.Pitch;
 	Pitch = (p > 180.f ? 360 - p : -p) / 3;
+	Rotation.Roll = Pitch;
+	bIsLocallyControlled = PlayerRef->IsLocallyControlled();
+	bIsFalling = MoveComp->IsFalling();
+	bIsMoving = MoveComp->IsMovingOnGround();
+	bIsSprinting = MoveComp->IsSprinting();
+	bIsSliding = MoveComp->IsSliding();
+	bIsCrouching = MoveComp->IsCrouching();
 	DirectionalRotation(SideMove, PlayerRef->SideMove, DeltaSeconds, 1.f, 6.f, 11.f);
 	DirectionalRotation(FrontMove, PlayerRef->FrontMove, DeltaSeconds, 1.f, 4.f, 10.f);
 	WalkAnim(DeltaSeconds);
@@ -63,6 +74,7 @@ void UMannequinAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		return;
 	}
 	LHIKAlpha = 1.f;
+	RHIKAlpha = FMath::FInterpTo(RHIKAlpha, CurrentItem ? 1.f : 0.f, DeltaSeconds, 10.f);
 	SetSightTransform();
 	SetRelativeHandTransform();
 	SetLHIKTransform();
@@ -77,7 +89,7 @@ void UMannequinAnimInstance::SetSightTransform()
 {
 	if (!(PlayerRef && CurrentItem)) return;
 	// const FTransform Tmp = /*PlayerRef->Camera->GetComponentTransform().GetRelativeTransform(*/PlayerRef->GetMesh()->GetSocketTransform(FName("head"));//);
-	const FTransform Tmp = FTransform(AimRotation, PlayerRef->Camera->GetComponentTransform().GetLocation()).GetRelativeTransform(PlayerRef->GetMesh()->GetSocketTransform(FName("head")));
+	const FTransform Tmp = FTransform(/*AimRotation*/PlayerRef->GetControlRotation(), PlayerRef->Camera->GetComponentTransform().GetLocation()).GetRelativeTransform(PlayerRef->GetMesh()->GetSocketTransform(FName("head")));
 	SightTransform = FTransform(Tmp.GetRotation().Rotator(),  Tmp.GetRotation().GetForwardVector() * IWeaponInterface::Execute_GetSightOffset(CurrentItem) + Tmp.GetLocation());
 }
 

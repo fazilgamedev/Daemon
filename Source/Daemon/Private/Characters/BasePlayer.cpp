@@ -12,13 +12,11 @@
 #include "ActorComponents/Movements/BasePlayerMovementComponent.h"
 #include "Actors/Interactables/Interactable.h"
 #include "Actors/Items/Item.h"
-#include "Actors/Items/Weapon.h"
 #include "AnimInstances/MannequinAnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "Controllers/BasePlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
-#include "Interfaces/WeaponInterface.h"
 
 ABasePlayer::ABasePlayer(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer.SetDefaultSubobjectClass<UBasePlayerMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
@@ -40,36 +38,17 @@ ABasePlayer::ABasePlayer(const FObjectInitializer& ObjectInitializer) : Super(Ob
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(FName("HealthComponent"));
 	HealthComponent->bAutoDestroyOnOwnerDeath = false;
 	
-	bIsSprinting = true;
-	
 	CurrentItem = nullptr;
-		
-	SlideDirection = FVector::ZeroVector;
 	
 	DeathAnims.Init(nullptr, 3);
+	
+	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	
 }
 
 void ABasePlayer::OnRep_bIsAiming()
 {
 	OnAimStateChanged.Broadcast(bIsAiming);
-}
-
-void ABasePlayer::OnRep_bIsSprinting()
-{
-}
-
-void ABasePlayer::OnRep_bIsSliding()
-{
-	GetCharacterMovement()->MaxWalkSpeed = bIsSliding ? SlideSpeed : bIsSprinting ? SprintSpeed : WalkSpeed;
-	if (!bIsSliding) return;
-	SlideDirection = GetActorForwardVector();
-	if (!(MannyAnimRef && SlideMontage && !MannyAnimRef->Montage_IsPlaying(SlideMontage))) return;
-	float Duration = MannyAnimRef->Montage_Play(SlideMontage);
-	if (Duration <= 0.f) return;
-	FOnMontageEnded OnSlideMontageEnded;
-	OnSlideMontageEnded.BindUObject(this, &ABasePlayer::OnSlideMontageEnded);
-	MannyAnimRef->Montage_SetEndDelegate(OnSlideMontageEnded, SlideMontage);
 }
 
 // Called when the game starts or when spawned
@@ -90,7 +69,7 @@ void ABasePlayer::BeginPlay()
 	MannyAnimRef = Cast<UMannequinAnimInstance>(GetMesh()->GetAnimInstance());
 	if (MannyAnimRef) UE_LOG(LogTemp, Warning, TEXT("AnimBP is Valid"));
 	
-	MovComp = Cast<UBasePlayerMovementComponent>(GetCharacterMovement());
+	MoveComp = Cast<UBasePlayerMovementComponent>(GetCharacterMovement());
 	
 }
 
@@ -136,9 +115,10 @@ void ABasePlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputComponen
 	EIC->BindAction(IA_UseItem, ETriggerEvent::Completed, this, &ABasePlayer::SR_StopUse);
 	EIC->BindAction(IA_Aim, ETriggerEvent::Started, this, &ABasePlayer::SR_ADS);
 	EIC->BindAction(IA_Aim, ETriggerEvent::Completed, this, &ABasePlayer::SR_StopADS);
-	EIC->BindAction(IA_Sprint, ETriggerEvent::Started, this, &ABasePlayer::Sprint);
+	EIC->BindAction(IA_Sprint, ETriggerEvent::Started, this, &ABasePlayer::StartSprint);
 	EIC->BindAction(IA_Sprint, ETriggerEvent::Completed, this, &ABasePlayer::StopSprint);
-	EIC->BindAction(IA_Slide, ETriggerEvent::Started, this, &ABasePlayer::SR_Slide);
+	EIC->BindAction(IA_Crouch, ETriggerEvent::Started, this, &ABasePlayer::StartCrouch);
+	EIC->BindAction(IA_Crouch, ETriggerEvent::Completed, this, &ABasePlayer::StopCrouch);
 }
 
 void ABasePlayer::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
@@ -148,13 +128,10 @@ void ABasePlayer::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& Ou
 	DOREPLIFETIME(ABasePlayer, CurrentItem);
 	DOREPLIFETIME(ABasePlayer, bIsUsingCurrentItem);
 	DOREPLIFETIME(ABasePlayer, bIsAiming);
-	DOREPLIFETIME(ABasePlayer, bIsSprinting);
-	DOREPLIFETIME(ABasePlayer, bIsSliding);
 }
 
 void ABasePlayer::Move(const FInputActionValue& Value)
 {
-	if (bIsSliding) return;
 	const FVector2D Vec = Value.Get<FVector2D>();
 	const FRotator Yaw = FRotator(0.f, GetControlRotation().Yaw, 0.f);
 	const FVector F = FRotationMatrix(Yaw).GetUnitAxis(EAxis::X);
@@ -175,31 +152,27 @@ void ABasePlayer::Look(const FInputActionValue& Value)
 
 void ABasePlayer::StartJump()
 {
-	if (bIsSliding) return;
 	Jump();
 }
 
 void ABasePlayer::StopSprint()
 {
-	MovComp->SetSprint(false);
+	MoveComp->SetSprint(false);
 }
 
-void ABasePlayer::Sprint()
+void ABasePlayer::StartCrouch()
 {
-	MovComp->SetSprint(true);
+	if (MoveComp) MoveComp->SetCrouch(true);
 }
 
-void ABasePlayer::OnSlideMontageEnded(UAnimMontage* AnimMontage, bool bInterrupted)
+void ABasePlayer::StopCrouch()
 {
-	bIsSliding = false;
-	if (HasAuthority()) OnRep_bIsSliding();
+	if (MoveComp) MoveComp->SetCrouch(false);
 }
 
-void ABasePlayer::SR_Slide_Implementation()
+void ABasePlayer::StartSprint()
 {
-	if (bIsSliding || !bIsSprinting) return;
-	bIsSliding = true;
-	if (HasAuthority()) OnRep_bIsSliding();	
+	MoveComp->SetSprint(true);
 }
 
 void ABasePlayer::SR_StopADS_Implementation()
@@ -210,7 +183,7 @@ void ABasePlayer::SR_StopADS_Implementation()
 
 void ABasePlayer::SR_ADS_Implementation()
 {
-	if (!(CurrentItem && CurrentItem->ItemType == EItemType::Weapon && !bIsSliding)) return;
+	if (!(CurrentItem && CurrentItem->ItemType == EItemType::Weapon)) return;
 	bIsAiming = true;
 	if (HasAuthority()) OnRep_bIsAiming();
 }
