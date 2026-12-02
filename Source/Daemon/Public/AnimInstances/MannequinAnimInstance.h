@@ -107,7 +107,7 @@ public:
 	bool bIsMoving;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	bool bIsSpringting;
+	bool bIsSprinting;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	bool bIsSliding;

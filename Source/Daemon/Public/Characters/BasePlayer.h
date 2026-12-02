@@ -7,6 +7,7 @@
 #include "InputActionValue.h"
 #include "BasePlayer.generated.h"
 
+class ABaseGameMode;
 class UBasePlayerMovementComponent;
 class UHealthComponent;
 class UMannequinAnimInstance;
@@ -31,34 +32,34 @@ public:
 	// Sets default values for this character's properties
 	ABasePlayer(const FObjectInitializer& ObjectInitializer);
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputMappingContext* IMC_Default;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputAction* IA_Move;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputAction* IA_Look;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputAction* IA_Jump;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputAction* IA_Interact;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputAction* IA_DropCurrent;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputAction* IA_UseItem;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputAction* IA_Aim;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputAction* IA_Sprint;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	UInputAction* IA_Crouch;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -67,7 +68,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	UCameraComponent* Camera;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(VisibleDefaultsOnly, BlueprintReadOnly)
+	ABasePlayerController* PC_Ref;
+	
+	UPROPERTY(VisibleDefaultsOnly, BlueprintReadOnly)
+	ABaseGameMode* GM_Ref;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	float DefaultFOV;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -76,28 +83,25 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	UHealthComponent* HealthComponent;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	UBasePlayerMovementComponent* MoveComp;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	ABasePlayerController* PC_Ref;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	float VSen;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	float HSen;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	float WalkSpeed;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	float SprintSpeed;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	float SlideSpeed;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, ReplicatedUsing = OnRep_CurrentItem)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentItem)
 	AItem* CurrentItem;
 	
 	UFUNCTION()
@@ -112,10 +116,10 @@ public:
 	UFUNCTION()
 	void OnRep_bIsUsingCurrentItem();
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	UMannequinAnimInstance* MannyAnimRef;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, ReplicatedUsing = OnRep_bIsAiming)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_bIsAiming)
 	bool bIsAiming;
 
 	UFUNCTION()
@@ -139,10 +143,10 @@ public:
 	UPROPERTY()
 	FVector CurrentAmp;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	TArray<UAnimSequence*> DeathAnims;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	float AfterDeathDestroyDelay;
 	
 protected:
@@ -157,6 +161,8 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
+	
+	virtual void PossessedBy(AController* NewController) override;
 	
 	UFUNCTION(BlueprintCallable)
 	void Move(const FInputActionValue& Value);

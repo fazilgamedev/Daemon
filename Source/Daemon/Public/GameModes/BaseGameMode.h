@@ -14,7 +14,24 @@ class DAEMON_API ABaseGameMode : public AGameMode
 {
 	GENERATED_BODY()
 	
+public:
+
+	virtual void Logout(AController* Exiting) override;
 	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Player Respawn")
+	float RespawnDelay = 5.f;
+	
+	UFUNCTION(BlueprintCallable, Category = "Player Respawn")
+	void RequestRespawn(AController* C);
+
+	
+private:
+	
+	UFUNCTION()
+	void RespawnPlayer(AController* C);
+	
+	UPROPERTY()
+	TMap<AController*, FTimerHandle> RespawnHandles;
 	
 	
 };

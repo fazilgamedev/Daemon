@@ -24,6 +24,7 @@ void UCurrentPossession::NativeDestruct()
 void UCurrentPossession::InitCurrentPossession(ABasePlayer* PlayerRef)
 {
 	if (!PlayerRef) return;
+	if (CachedBasePlayer) CachedBasePlayer->OnCurrentItemChangedSignature.RemoveDynamic(this, &UCurrentPossession::OnCurrentItemChanged);
 	CachedBasePlayer = PlayerRef;
 	CachedBasePlayer->OnCurrentItemChangedSignature.AddDynamic(this, &UCurrentPossession::OnCurrentItemChanged);
 	OnCurrentItemChanged();	

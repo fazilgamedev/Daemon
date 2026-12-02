@@ -18,9 +18,12 @@ class DAEMON_API ABasePlayerController : public APlayerController
 	
 public:
 	
+	UPROPERTY()
+	UGameHUD* GameHUD;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<UGameHUD> GameHUDClass;
 	
-	virtual void BeginPlay() override;
+	virtual void AcknowledgePossession(class APawn* P) override;
 	
 };

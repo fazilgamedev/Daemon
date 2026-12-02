@@ -17,6 +17,7 @@
 #include "Controllers/BasePlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "GameModes/BaseGameMode.h"
 
 ABasePlayer::ABasePlayer(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer.SetDefaultSubobjectClass<UBasePlayerMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
@@ -71,6 +72,7 @@ void ABasePlayer::BeginPlay()
 	
 	MoveComp = Cast<UBasePlayerMovementComponent>(GetCharacterMovement());
 	
+	GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
 }
 
 // Called every frame
@@ -128,6 +130,13 @@ void ABasePlayer::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& Ou
 	DOREPLIFETIME(ABasePlayer, CurrentItem);
 	DOREPLIFETIME(ABasePlayer, bIsUsingCurrentItem);
 	DOREPLIFETIME(ABasePlayer, bIsAiming);
+}
+
+void ABasePlayer::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	
+	PC_Ref = Cast<ABasePlayerController>(NewController);
 }
 
 void ABasePlayer::Move(const FInputActionValue& Value)
@@ -227,6 +236,8 @@ void ABasePlayer::SR_OnDeath_Implementation()
 	MC_OnDeath(FMath::RandRange(0, DeathAnims.Num() - 1));
 	FTimerHandle FDeathDestroyHandle;
 	GetWorldTimerManager().SetTimer(FDeathDestroyHandle,    FTimerDelegate::CreateWeakLambda(this, [this](){ Destroy(); }), AfterDeathDestroyDelay, false);
+	if (!GM_Ref) GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
+	if (GM_Ref) GM_Ref->RequestRespawn(GetController());
 }
 
 void ABasePlayer::MC_OnDeath_Implementation(int32 AnimIndex)

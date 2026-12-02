@@ -89,7 +89,7 @@ void UMannequinAnimInstance::SetSightTransform()
 {
 	if (!(PlayerRef && CurrentItem)) return;
 	// const FTransform Tmp = /*PlayerRef->Camera->GetComponentTransform().GetRelativeTransform(*/PlayerRef->GetMesh()->GetSocketTransform(FName("head"));//);
-	const FTransform Tmp = FTransform(/*AimRotation*/PlayerRef->GetControlRotation(), PlayerRef->Camera->GetComponentTransform().GetLocation()).GetRelativeTransform(PlayerRef->GetMesh()->GetSocketTransform(FName("head")));
+	const FTransform Tmp = FTransform(AimRotation/*PlayerRef->GetControlRotation()*/, PlayerRef->Camera->GetComponentTransform().GetLocation()).GetRelativeTransform(PlayerRef->GetMesh()->GetSocketTransform(FName("head")));
 	SightTransform = FTransform(Tmp.GetRotation().Rotator(),  Tmp.GetRotation().GetForwardVector() * IWeaponInterface::Execute_GetSightOffset(CurrentItem) + Tmp.GetLocation());
 }
 

@@ -25,6 +25,7 @@ void UHealthBar::NativeDestruct()
 void UHealthBar::InitHealthBar(UHealthComponent* HealthComponent)
 {
 	if (!HealthComponent) return;
+	if (CachedHealthComp) CachedHealthComp->OnHealthChangedSignature.RemoveDynamic(this, &UHealthBar::OnHealthChanged);
 	CachedHealthComp = HealthComponent;
 	CachedHealthComp->OnHealthChangedSignature.AddDynamic(this, &UHealthBar::OnHealthChanged);
 	float Max = CachedHealthComp->GetMaxHealth();

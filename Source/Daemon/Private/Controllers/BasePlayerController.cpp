@@ -3,27 +3,42 @@
 
 #include "Controllers/BasePlayerController.h"
 
+#include "EnhancedInputSubsystems.h"
 #include "Characters/BasePlayer.h"
 #include "HUDs/UI/CurrentPossession.h"
 #include "HUDs/UI/GameHUD.h"
 #include "HUDs/UI/HealthBar.h"
 
-void ABasePlayerController::BeginPlay()
+
+void ABasePlayerController::AcknowledgePossession(class APawn* P)
 {
-	Super::BeginPlay();
+	Super::AcknowledgePossession(P);
 	
 	if (!IsLocalController()) return;
-	ABasePlayer* PlayerRef = Cast<ABasePlayer>(GetPawn());
-	if (!PlayerRef) return;
-	if (!GameHUDClass) return;
-	UGameHUD* GameHUD = CreateWidget<UGameHUD>(this, GameHUDClass);
-	if (!GameHUD) return;
-	GameHUD->AddToViewport();
+	if (ABasePlayer* PlayerRef = Cast<ABasePlayer>(P))
+	{
+		PlayerRef->PC_Ref = this;
+		FInputModeGameOnly IMGameOnly;
+		SetInputMode(IMGameOnly);
+		bShowMouseCursor = false;
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+		{
+			if (PlayerRef->IMC_Default)
+			{
+				Subsystem->RemoveMappingContext(PlayerRef->IMC_Default);
+				Subsystem->AddMappingContext(PlayerRef->IMC_Default, 0);
+			}
+		}
 	
-	// For HealthBar
-	if (PlayerRef->HealthComponent) GameHUD->HealthBar->InitHealthBar(PlayerRef->HealthComponent);
-	
-	// For CurrentPossession
-	if (PlayerRef) GameHUD->CurrentPossession->InitCurrentPossession(PlayerRef);
-	
+		if (!GameHUD && GameHUDClass)
+		{
+			GameHUD = CreateWidget<UGameHUD>(this, GameHUDClass);
+			if (GameHUD) GameHUD->AddToViewport();
+		}
+		if (GameHUD)
+		{
+			if (GameHUD->HealthBar && PlayerRef->HealthComponent) GameHUD->HealthBar->InitHealthBar(PlayerRef->HealthComponent);
+			if (GameHUD->CurrentPossession) GameHUD->CurrentPossession->InitCurrentPossession(PlayerRef);
+		}
+	}
 }
