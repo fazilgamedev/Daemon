@@ -91,7 +91,7 @@ void UMannequinAnimInstance::SetSightTransform()
 	if (!(PlayerRef && CurrentItem)) return;
 	// const FTransform Tmp = /*PlayerRef->Camera->GetComponentTransform().GetRelativeTransform(*/PlayerRef->GetMesh()->GetSocketTransform(FName("head"));//);
 	const FTransform Tmp = FTransform(AimRotation/*PlayerRef->GetControlRotation()*/, PlayerRef->Camera->GetComponentTransform().GetLocation()).GetRelativeTransform(PlayerRef->GetMesh()->GetSocketTransform(FName("head")));
-	SightTransform = FTransform(Tmp.GetRotation().Rotator(),  Tmp.GetRotation().GetForwardVector() * IWeaponInterface::Execute_GetSightOffset(CurrentItem) + Tmp.GetLocation());
+	SightTransform = FTransform(Tmp.GetRotation().Rotator(),  Tmp.GetRotation().GetForwardVector() * (CurrentItem->Implements<UWeaponInterface>() ? IWeaponInterface::Execute_GetSightOffset(CurrentItem) : 0.f) + Tmp.GetLocation());
 }
 
 void UMannequinAnimInstance::SetRelativeHandTransform()
@@ -119,7 +119,7 @@ void UMannequinAnimInstance::OnCurrentItemChanged()
 void UMannequinAnimInstance::InterpAiming(float DeltaTime)
 {
 	AimAlpha = FMath::FInterpTo(AimAlpha, bIsAiming ? 1.f : MinAimAlpha, DeltaTime, 10.f);
-	PlayerRef->Camera->SetFieldOfView(FMath::FInterpTo(PlayerRef->Camera->FieldOfView, bIsAiming ? IWeaponInterface::Execute_GetAimedFOV(CurrentItem) : PlayerRef->DefaultFOV, DeltaTime, 10.f));	
+	PlayerRef->Camera->SetFieldOfView(FMath::FInterpTo(PlayerRef->Camera->FieldOfView, bIsAiming && CurrentItem->Implements<UWeaponInterface>() ? IWeaponInterface::Execute_GetAimedFOV(CurrentItem) : PlayerRef->DefaultFOV, DeltaTime, 10.f));	
 	if (AimAlpha <= MinAimAlpha || AimAlpha >= 1.f) bInterpAiming = false;
 }
 

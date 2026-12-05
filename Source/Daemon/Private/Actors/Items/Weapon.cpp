@@ -152,24 +152,22 @@ void AWeapon::MC_Fire_Implementation(ABasePlayer* User, AActor* Hit1, AActor* Hi
 	UWorld* W = GetWorld();
 	if (Hit1)
 	{
-		if (HitDecal.Num() > 0 && GetWorld()) if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(W, HitDecal[0], FVector(5.f, 5.f, 5.f), L1, N1.Rotation(), 10.f)) D->SetFadeScreenSize(0.f); 
+		if (HitDecal.Num() > 0 && GetWorld()) if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(W, HitDecal[0], FVector(1.f, 5.f, 5.f), L1, N1.Rotation(), 10.f)) D->SetFadeScreenSize(0.f); 
 		if (HitEfx.Num() > 0 && W)
 		{
 			if (Hit1->ActorHasTag(FName("Player")) && HitEfx[1]) UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), HitEfx[1], L1, N1.Rotation());
 			else UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), HitEfx[0], L1, N1.Rotation());
 		}
 	}
-	if (IsValid(Hit2))
+	if (IsValid(Hit2) && IsValid(Hit1) && Hit1->Implements<UBasePlayerInterface>())
 	{
 		FRotator R = FRotationMatrix::MakeFromXY(-N2, (L2 - L1).GetSafeNormal()).Rotator();
 		R.Roll += 180;
 		UMaterial* M = IBasePlayerInterface::Execute_GetBloodSplatterDecal(Hit1);
 		if (Hit1->ActorHasTag(FName("Player")) && M && W)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("First"));
-			if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(W, M, FVector(100.f, 100.f, 100.f), L2, R, 30.f))
+			if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(W, M, FVector(1.f, 100.f, 100.f), L2, R, 10.f))
 			{
-				UE_LOG(LogTemp, Warning, TEXT("Second"));
 				D->SetFadeScreenSize(0.f);
 			}
 		}

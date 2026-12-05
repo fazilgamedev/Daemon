@@ -139,6 +139,9 @@ public:
 	UMaterial* BloodSplatterDecal;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
+	UMaterial* BloodPoolDecal;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	TArray<UAnimSequence*> DeathAnims;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
@@ -190,8 +193,6 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void StopCrouch();
 	
-	
-	
 protected:
 		
 	UFUNCTION(Server, Reliable)
@@ -217,5 +218,11 @@ protected:
 	
 	UFUNCTION(Server, Reliable)
 	void SR_StopADS();
-		
+
+	UFUNCTION(BlueprintCallable, Server, Reliable)
+	void SR_SpawnBloodPool();
+	
+	UFUNCTION(BlueprintCallable, NetMulticast, Reliable)
+	void MC_SpawnBloodPool(FVector_NetQuantize L, FVector_NetQuantize N);
+	
 };

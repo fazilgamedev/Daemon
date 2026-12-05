@@ -14,10 +14,12 @@
 #include "Actors/Items/Item.h"
 #include "AnimInstances/MannequinAnimInstance.h"
 #include "Camera/CameraComponent.h"
+#include "Components/DecalComponent.h"
 #include "Controllers/BasePlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameModes/BaseGameMode.h"
+#include "Kismet/GameplayStatics.h"
 
 ABasePlayer::ABasePlayer(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer.SetDefaultSubobjectClass<UBasePlayerMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
@@ -185,6 +187,45 @@ void ABasePlayer::StopCrouch()
 	if (MoveComp) MoveComp->SetCrouch(false);
 }
 
+void ABasePlayer::MC_SpawnBloodPool_Implementation(FVector_NetQuantize L, FVector_NetQuantize N)
+{
+	if (!GetMesh() || !BloodPoolDecal) return;
+	UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(GetWorld(), BloodPoolDecal, FVector(1.f, 50.f, 50.f), L, N.Rotation(), 10);
+	if (!D) return;
+	TWeakObjectPtr<UWorld> WeakWorld = GetWorld();
+	TWeakObjectPtr<UMaterialInstanceDynamic> WeakloodPoolMID = D->CreateDynamicMaterialInstance();
+	float El = 0.f;
+	FTimerHandle BloodPoolTimerHandle;
+	GetWorldTimerManager().SetTimer(BloodPoolTimerHandle, [WeakWorld, WeakloodPoolMID, El, BloodPoolTimerHandle]() mutable 
+	{
+		if (!WeakloodPoolMID.IsValid() || !WeakWorld.IsValid())
+		{
+			WeakWorld->GetTimerManager().ClearTimer(BloodPoolTimerHandle);
+			return;
+		}
+		El += .02f;
+		float Phase = FMath::Clamp(El / 4.f, 0.f, .99f);
+		WeakloodPoolMID->SetScalarParameterValue(FName("AnimPhase"), Phase);
+		if (Phase >= .99f) WeakWorld->GetTimerManager().ClearTimer(BloodPoolTimerHandle);
+	}, .02f, true);
+}
+
+void ABasePlayer::SR_SpawnBloodPool_Implementation()
+{
+	if (!GetMesh() || !BloodPoolDecal) return;
+	FVector S = GetMesh()->GetSocketLocation(FName("pelvis"));
+	FVector E = S - FVector(0.f, 0.f, 100.f);
+	if (!GetWorld()) return;
+	FHitResult OutHit;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(this);
+	if (const bool bHit = GetWorld()->LineTraceSingleByChannel(OutHit, S, E, ECC_Visibility, Params))
+	{
+		if (!OutHit.GetActor()) return;
+		MC_SpawnBloodPool(OutHit.ImpactPoint, OutHit.ImpactNormal);
+	}
+}
+
 void ABasePlayer::StartSprint()
 {
 	MoveComp->SetSprint(true);
@@ -242,8 +283,8 @@ void ABasePlayer::SR_OnDeath_Implementation()
 	MC_OnDeath(FMath::RandRange(0, DeathAnims.Num() - 1));
 	FTimerHandle FDeathDestroyHandle;
 	GetWorldTimerManager().SetTimer(FDeathDestroyHandle,    FTimerDelegate::CreateWeakLambda(this, [this](){ Destroy(); }), AfterDeathDestroyDelay, false);
-	// if (!GM_Ref) GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
-	// if (GM_Ref) GM_Ref->AutoRespawn(GetController());
+	if (!GM_Ref) GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
+	if (GM_Ref) GM_Ref->AutoRespawn(GetController());
 }
 
 void ABasePlayer::MC_OnDeath_Implementation(int32 AnimIndex)
