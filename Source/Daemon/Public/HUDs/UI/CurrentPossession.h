@@ -20,7 +20,7 @@ class DAEMON_API UCurrentPossession : public UUserWidget
 	
 public:
 	
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(meta = (BindWidget), BlueprintReadOnly)
 	UImage* ItemIcon;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)

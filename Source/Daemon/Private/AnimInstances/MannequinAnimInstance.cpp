@@ -70,11 +70,12 @@ void UMannequinAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (!(CurrentItem && CurrentItem->ItemType == EItemType::Weapon))
 	{
 		SightTransform = RelativeHandTransform = LHIKTransform = FTransform::Identity;
-		LHIKAlpha = 0.f;
+		LHIKAlpha = FMath::FInterpTo(LHIKAlpha, 0.f, DeltaSeconds, 10.f);
+		RHIKAlpha = FMath::FInterpTo(RHIKAlpha, 0.f, DeltaSeconds, 10.f);
 		return;
 	}
-	LHIKAlpha = 1.f;
-	RHIKAlpha = FMath::FInterpTo(RHIKAlpha, CurrentItem ? 1.f : 0.f, DeltaSeconds, 10.f);
+	LHIKAlpha = FMath::FInterpTo(LHIKAlpha, 1.f, DeltaSeconds, 10.f);;
+	RHIKAlpha = FMath::FInterpTo(RHIKAlpha, 1.f, DeltaSeconds, 10.f);
 	SetSightTransform();
 	SetRelativeHandTransform();
 	SetLHIKTransform();
@@ -165,7 +166,6 @@ void UMannequinAnimInstance::InterpResetRecoil(float DeltaTime)
 void UMannequinAnimInstance::Firing()
 {
 	if (!(CurrentItem && CurrentItem->Implements<UWeaponInterface>())) return;
-	UE_LOG(LogTemp, Warning, TEXT("Firing"));
 	TArray<float> RecoilVals = IWeaponInterface::Execute_GetRecoilVals(CurrentItem);
 	FVector RecoilLocation = RecoilResetTransform.GetLocation();
 	RecoilLocation += FVector(FMath::RandRange(-RecoilVals[4], RecoilVals[4]), FMath::RandRange(-RecoilVals[3] * 2, -RecoilVals[3]), FMath::RandRange(-RecoilVals[5], RecoilVals[5]));

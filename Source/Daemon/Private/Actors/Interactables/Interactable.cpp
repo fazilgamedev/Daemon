@@ -50,7 +50,7 @@ void AInteractable::Tick(float DeltaTime)
 
 void AInteractable::OnInteract_Implementation(ABasePlayer* Interactor)
 {
-	UE_LOG(LogTemp, Warning, TEXT("The Object being interacted on is %s"), *GetName());
+	
 }
 
 

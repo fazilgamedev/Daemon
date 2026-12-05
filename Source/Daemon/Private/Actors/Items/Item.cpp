@@ -60,13 +60,12 @@ void AItem::OnInteract_Implementation(ABasePlayer* Interactor)
 
 void AItem::StopUse_Implementation()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Stopped Using"));
+	
 }
 
 void AItem::Use_Implementation(ABasePlayer* User)
 {
 	if (!User || !User->IsValidLowLevel()) return;
-	UE_LOG(LogTemp, Warning, TEXT("Using"));
 }
 
 void AItem::OnDetach_Implementation(ABasePlayer* Interactor, float VelocityToDetachAt)

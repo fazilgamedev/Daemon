@@ -43,9 +43,9 @@ void UHealthComponent::BeginPlay()
 
 	// ...
 	
-	Health = MaxHealth;
 	if (!GetOwner()) return;
 	if (GetOwnerRole() != ROLE_Authority) return;
+	Health = MaxHealth;
 	GetOwner()->OnTakeAnyDamage.AddDynamic(this, &UHealthComponent::SR_OnTakeDamage);
 	OnDeathSignature.AddDynamic(this, &UHealthComponent::DefaultDeath);
 
@@ -83,7 +83,6 @@ void UHealthComponent::SR_OnTakeDamage_Implementation(AActor* DamagedActor, floa
 {
 	if (Damage < 0.f || bIsDead) return;
 	Health = FMath::Clamp(Health - Damage, 0.f, MaxHealth);
-	UE_LOG(LogTemp, Warning, TEXT("Health: %f"), Health);
 	OnHealthChangedSignature.Broadcast(this, Health, -Damage);
 	if (Health <= 0.f) { bIsDead = true; OnDeathSignature.Broadcast(); }
 }

@@ -10,6 +10,7 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/CameraShakes/MCS_OnFire.h"
 #include "Characters/BasePlayer.h"
+#include "Components/DecalComponent.h"
 
 
 // Sets default values
@@ -37,7 +38,6 @@ void AWeapon::BeginPlay()
 	RecoilVals[7] = Recoil_Horizontal_Left;
 	RecoilVals[8] = Recoil_Horizontal_Right;
 	
-	for (int32 i = 0; i < 9; i++) UE_LOG(LogTemp, Warning, TEXT("%f"), RecoilVals[i]);	
 }
 
 // Called every frame
@@ -90,20 +90,35 @@ void AWeapon::LineTrace(ABasePlayer* User)
 		return;
 	}
 	FCollisionQueryParams Params;
+	Params.ClearIgnoredActors();
 	Params.AddIgnoredActor(this);
 	Params.AddIgnoredActor(User);
 	FVector S = User->Camera->GetComponentLocation();
-	FVector E = User->Camera->GetForwardVector() * Range + S;
+	FVector F = User->Camera->GetForwardVector();
+	FVector E = F * Range + S;
 	if (bTraceDebug) DrawDebugLine(GetWorld(), S, E, FColor::Red, false, 2.f, 0, 1.f);
-	bool bHit = GetWorld()->LineTraceSingleByChannel(OutHit, S, E, ECC_Visibility, Params);
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(OutHit1, S, E, ECC_Visibility, Params);
+	AActor* HitActor1 = nullptr;
+	AActor* HitActor2 = nullptr;
 	if (bHit)
 	{
-		AActor* HitActor = OutHit.GetActor();
-		if (!HitActor) return;
-		UE_LOG(LogTemp, Warning, TEXT("Name of the hit actor is %s"), *OutHit.GetActor()->GetName());
-		UGameplayStatics::ApplyDamage(HitActor, Damage, User->PC_Ref, User, UDamageType::StaticClass());
+		HitActor1 = OutHit1.GetActor();
+		if (HitActor1)
+		{
+			UGameplayStatics::ApplyDamage(HitActor1, Damage, User->PC_Ref, User, UDamageType::StaticClass());
+			if (bTraceDebug) DrawDebugLine(GetWorld(), S, E, FColor::Green, false, 2.f, 0, 1.f);
+			Params.AddIgnoredActor(HitActor1);
+			const bool bHitSec = GetWorld()->LineTraceSingleByChannel(OutHit2, OutHit1.ImpactPoint, F * 500 + OutHit1.ImpactPoint, ECC_Visibility, Params);
+			if (bHitSec)
+			{
+				HitActor2 = OutHit2.GetActor();
+				if (HitActor2)
+				{
+				}
+			}
+		}
 	}
-	MC_Fire(User, bHit, OutHit.ImpactPoint, OutHit.ImpactNormal.Rotation());
+	MC_Fire(User, HitActor1, HitActor2, OutHit1.ImpactPoint, OutHit1.ImpactNormal, OutHit2.ImpactPoint, OutHit2.ImpactNormal);
 }
 
 void AWeapon::AddRecoil(ABasePlayer* User)
@@ -115,7 +130,6 @@ void AWeapon::AddRecoil(ABasePlayer* User)
 
 TArray<float> AWeapon::GetRecoilVals_Implementation()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Getting Recoil Vals"));
 	return RecoilVals;
 }
 
@@ -129,17 +143,36 @@ float AWeapon::GetAimedFOV_Implementation()
 	return AimedFOV;
 }
 
-void AWeapon::MC_Fire_Implementation(ABasePlayer* User, bool bHit, FVector SpawnLocation, FRotator SpawnRotation)
+void AWeapon::MC_Fire_Implementation(ABasePlayer* User, AActor* Hit1, AActor* Hit2, FVector_NetQuantize L1, FVector_NetQuantize N1, FVector_NetQuantize L2, FVector_NetQuantize N2)
 {
 	if (!User) return;
 	if (User->MannyAnimRef) User->MannyAnimRef->Firing();
-	else UE_LOG(LogTemp, Warning, TEXT("AnimBP Not valid"));
 	if (User->IsLocallyControlled() &&  User->PC_Ref) User->PC_Ref->ClientStartCameraShake(UMCS_OnFire::StaticClass(), 1.3f);
 	AddRecoil(User);
-	if (bHit)
+	UWorld* W = GetWorld();
+	if (Hit1)
 	{
-		if (!HitEfx && GetWorld()) return;
-		UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), HitEfx, SpawnLocation, SpawnRotation);
+		if (HitDecal.Num() > 0 && GetWorld()) if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(W, HitDecal[0], FVector(5.f, 5.f, 5.f), L1, N1.Rotation(), 10.f)) D->SetFadeScreenSize(0.f); 
+		if (HitEfx.Num() > 0 && W)
+		{
+			if (Hit1->ActorHasTag(FName("Player")) && HitEfx[1]) UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), HitEfx[1], L1, N1.Rotation());
+			else UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), HitEfx[0], L1, N1.Rotation());
+		}
+	}
+	if (IsValid(Hit2))
+	{
+		FRotator R = FRotationMatrix::MakeFromXY(-N2, (L2 - L1).GetSafeNormal()).Rotator();
+		R.Roll += 180;
+		UMaterial* M = IBasePlayerInterface::Execute_GetBloodSplatterDecal(Hit1);
+		if (Hit1->ActorHasTag(FName("Player")) && M && W)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("First"));
+			if (UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(W, M, FVector(100.f, 100.f, 100.f), L2, R, 30.f))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("Second"));
+				D->SetFadeScreenSize(0.f);
+			}
+		}
 	}
 }
 

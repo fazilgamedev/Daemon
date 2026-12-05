@@ -23,6 +23,8 @@ ABasePlayer::ABasePlayer(const FObjectInitializer& ObjectInitializer) : Super(Ob
 {
 	PrimaryActorTick.bCanEverTick = true;
 	
+	Tags.AddUnique(FName("Player"));
+	
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(FName("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh(), FName("CamSocket"));
 	CameraBoom->TargetArmLength = 0.f;
@@ -68,7 +70,6 @@ void ABasePlayer::BeginPlay()
 	}
 	
 	MannyAnimRef = Cast<UMannequinAnimInstance>(GetMesh()->GetAnimInstance());
-	if (MannyAnimRef) UE_LOG(LogTemp, Warning, TEXT("AnimBP is Valid"));
 	
 	MoveComp = Cast<UBasePlayerMovementComponent>(GetCharacterMovement());
 	
@@ -137,6 +138,11 @@ void ABasePlayer::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 	
 	PC_Ref = Cast<ABasePlayerController>(NewController);
+}
+
+UMaterial* ABasePlayer::GetBloodSplatterDecal_Implementation()
+{
+	return IsValid(BloodSplatterDecal) ? BloodSplatterDecal : nullptr;
 }
 
 void ABasePlayer::Move(const FInputActionValue& Value)
@@ -224,27 +230,28 @@ void ABasePlayer::SR_Use_Implementation()
 	if (HasAuthority()) OnRep_bIsUsingCurrentItem();
 }
 
-
 void ABasePlayer::SR_OnDeath_Implementation()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Dying"));
 	HealthComponent->Health = 0.f;
 	SR_DropCurrent();
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 	MC_OnDeath(FMath::RandRange(0, DeathAnims.Num() - 1));
 	FTimerHandle FDeathDestroyHandle;
 	GetWorldTimerManager().SetTimer(FDeathDestroyHandle,    FTimerDelegate::CreateWeakLambda(this, [this](){ Destroy(); }), AfterDeathDestroyDelay, false);
-	if (!GM_Ref) GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
-	if (GM_Ref) GM_Ref->RequestRespawn(GetController());
+	// if (!GM_Ref) GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
+	// if (GM_Ref) GM_Ref->AutoRespawn(GetController());
 }
 
 void ABasePlayer::MC_OnDeath_Implementation(int32 AnimIndex)
 {
-	UE_LOG(LogTemp, Warning, TEXT("Dying with Animation"));
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	if (DeathAnims.Num() > 0 && DeathAnims.IsValidIndex(AnimIndex)) GetMesh()->PlayAnimation(DeathAnims[AnimIndex], false);
 	if (IsLocallyControlled())
 	{
@@ -263,8 +270,21 @@ void ABasePlayer::MC_OnDeath_Implementation(int32 AnimIndex)
 		CameraBoom->bUsePawnControlRotation = false;
 		Camera->bUsePawnControlRotation = false;
 		CameraBoom->bDoCollisionTest = false;
-		CameraBoom->SetRelativeRotation(FRotator(-90.f, 0.f, 0.f));
-		CameraBoom->TargetArmLength = 300.f;
+		TWeakObjectPtr<ABasePlayer> WeakSelf(this);
+		UWorld* W = GetWorld();
+		GetWorldTimerManager().SetTimer(CamRotTimerHandle, [WeakSelf, W]()
+		{
+			if (!WeakSelf.IsValid() || !WeakSelf->CameraBoom) return;
+			FRotator Curr = WeakSelf->CameraBoom->GetRelativeRotation();
+			WeakSelf->CameraBoom->SetRelativeRotation(FMath::RInterpTo(Curr, FRotator(-90.f, 0.f, 0.f), W->GetDeltaSeconds(), 3.f));
+			if (WeakSelf->CameraBoom->GetRelativeRotation().Equals(FRotator(-90.f, 0.f, 0.f), .1f)) WeakSelf->GetWorldTimerManager().ClearTimer(WeakSelf->CamRotTimerHandle);
+		}, .01f, true);
+		GetWorldTimerManager().SetTimer(CamExtendTimerHandle, [WeakSelf, W]()
+		{
+			if (!WeakSelf.IsValid() || !WeakSelf->CameraBoom || !WeakSelf->Camera) return;
+			WeakSelf->CameraBoom->TargetArmLength = FMath::FInterpTo(WeakSelf->CameraBoom->TargetArmLength, 300.f, W->GetDeltaSeconds(), 2.f);
+			if (FMath::IsNearlyEqual(WeakSelf->CameraBoom->TargetArmLength, 300.f, 1.f)) WeakSelf->GetWorldTimerManager().ClearTimer(WeakSelf->CamExtendTimerHandle);
+		}, .01f, true);
 	}
 }
 

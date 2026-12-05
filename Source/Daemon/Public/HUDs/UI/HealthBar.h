@@ -23,7 +23,7 @@ private:
 	UHealthComponent* CachedHealthComp;
 	
 protected:
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(meta = (BindWidget), BlueprintReadOnly)
 	UProgressBar* HealthBar;
 	
 	virtual void NativeDestruct() override;

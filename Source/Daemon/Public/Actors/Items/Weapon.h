@@ -49,7 +49,10 @@ public:
 	float FireRate;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	UParticleSystem* HitEfx;
+	TArray<UParticleSystem*> HitEfx;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<UMaterial*> HitDecal;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float SightOffset;
@@ -103,8 +106,11 @@ private:
 	FTimerDelegate UseDelegate;
 	
 	UPROPERTY()
-	FHitResult OutHit;
+	FHitResult OutHit1;
 
+	UPROPERTY()
+	FHitResult OutHit2;
+	
 public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
@@ -117,7 +123,7 @@ public:
 	void LineTrace(ABasePlayer* User);
 	
 	UFUNCTION(NetMulticast, Reliable)
-	void MC_Fire(ABasePlayer* User, bool bHit, FVector SpawnLocation, FRotator SpawnRotation);
+	void MC_Fire(ABasePlayer* User, AActor* Hit1, AActor* Hit2, FVector_NetQuantize L1, FVector_NetQuantize N1, FVector_NetQuantize L2, FVector_NetQuantize N2);
 	
 	UFUNCTION()
 	void AddRecoil(ABasePlayer* User);

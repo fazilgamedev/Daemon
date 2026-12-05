@@ -14,7 +14,7 @@ void ABaseGameMode::Logout(AController* Exiting)
 	Super::Logout(Exiting);
 }
 
-void ABaseGameMode::RequestRespawn(AController* C)
+void ABaseGameMode::AutoRespawn(AController* C)
 {
 	if (!HasAuthority() || !IsValid(C)) return;
 	if (FTimerHandle* H = RespawnHandles.Find(C)) GetWorldTimerManager().ClearTimer(*H);
@@ -22,6 +22,15 @@ void ABaseGameMode::RequestRespawn(AController* C)
 	FTimerDelegate D = FTimerDelegate::CreateUObject(this, &ABaseGameMode::RespawnPlayer, C);
 	GetWorldTimerManager().SetTimer(N, D, RespawnDelay, false);
 	RespawnHandles.Add(C, N);
+}
+
+void ABaseGameMode::ManualRespawn(AController* C)
+{
+	if (!HasAuthority() || !IsValid(C)) return;
+	FTimerHandle* H = RespawnHandles.Find(C);
+	if (!H) return;
+	GetWorldTimerManager().ClearTimer(*H);
+	RespawnPlayer(C);
 }
 
 void ABaseGameMode::RespawnPlayer(AController* C)

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "InputActionValue.h"
+#include "Interfaces/BasePlayerInterface.h"
 #include "BasePlayer.generated.h"
 
 class ABaseGameMode;
@@ -24,7 +25,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnCurrentItemChangedSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnAimStateChangedSignature, bool, bADS);
 
 UCLASS()
-class DAEMON_API ABasePlayer : public ACharacter
+class DAEMON_API ABasePlayer : public ACharacter, public IBasePlayerInterface
 {
 	GENERATED_BODY()
 
@@ -92,15 +93,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	float HSen;
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
-	float WalkSpeed;
-	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
-	float SprintSpeed;
-	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
-	float SlideSpeed;
-	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_CurrentItem)
 	AItem* CurrentItem;
 	
@@ -144,6 +136,9 @@ public:
 	FVector CurrentAmp;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
+	UMaterial* BloodSplatterDecal;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
 	TArray<UAnimSequence*> DeathAnims;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite)
@@ -152,6 +147,14 @@ public:
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+	
+private:
+	
+	UPROPERTY()
+	FTimerHandle CamRotTimerHandle;
+	
+	UPROPERTY()
+	FTimerHandle CamExtendTimerHandle;
 
 public:
 	// Called every frame
@@ -163,6 +166,8 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
 	
 	virtual void PossessedBy(AController* NewController) override;
+	
+	virtual UMaterial* GetBloodSplatterDecal_Implementation() override;
 	
 	UFUNCTION(BlueprintCallable)
 	void Move(const FInputActionValue& Value);

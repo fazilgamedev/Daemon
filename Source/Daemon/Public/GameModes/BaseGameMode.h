@@ -22,8 +22,10 @@ public:
 	float RespawnDelay = 5.f;
 	
 	UFUNCTION(BlueprintCallable, Category = "Player Respawn")
-	void RequestRespawn(AController* C);
+	void AutoRespawn(AController* C);
 
+	UFUNCTION(BlueprintCallable, Category = "Player Respawn")
+	void ManualRespawn(AController* C);
 	
 private:
 	
