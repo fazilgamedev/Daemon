@@ -123,7 +123,8 @@ public:
 	void LineTrace(ABasePlayer* User);
 	
 	UFUNCTION(NetMulticast, Reliable)
-	void MC_Fire(ABasePlayer* User, AActor* Hit1, AActor* Hit2, FVector_NetQuantize L1, FVector_NetQuantize N1, FVector_NetQuantize L2, FVector_NetQuantize N2);
+	void MC_Fire(ABasePlayer* User, AActor* Hit1, AActor* Hit2, FVector_NetQuantize L1, FVector_NetQuantizeNormal N1, FVector_NetQuantize L2, FVector_NetQuantizeNormal
+	             N2);
 	
 	UFUNCTION()
 	void AddRecoil(ABasePlayer* User);

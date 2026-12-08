@@ -18,11 +18,8 @@ public:
 
 	virtual void Logout(AController* Exiting) override;
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Player Respawn")
-	float RespawnDelay = 5.f;
-	
 	UFUNCTION(BlueprintCallable, Category = "Player Respawn")
-	void AutoRespawn(AController* C);
+	void AutoRespawn(AController* C, float RespawnDelay);
 
 	UFUNCTION(BlueprintCallable, Category = "Player Respawn")
 	void ManualRespawn(AController* C);

@@ -158,7 +158,7 @@ private:
 	
 	UPROPERTY()
 	FTimerHandle CamExtendTimerHandle;
-
+	
 public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
@@ -193,6 +193,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void StopCrouch();
 	
+	
 protected:
 		
 	UFUNCTION(Server, Reliable)
@@ -206,6 +207,9 @@ protected:
 	
 	UFUNCTION(NetMulticast, Reliable)
 	void MC_OnDeath(int32 AnimIndex);
+	
+	UFUNCTION(Server, Reliable, BlueprintCallable)
+	void SR_OnDeathAnimEnded();
 
 	UFUNCTION(Server, Reliable)
 	void SR_Use();
@@ -223,6 +227,6 @@ protected:
 	void SR_SpawnBloodPool();
 	
 	UFUNCTION(BlueprintCallable, NetMulticast, Reliable)
-	void MC_SpawnBloodPool(FVector_NetQuantize L, FVector_NetQuantize N);
+	void MC_SpawnBloodPool(FVector_NetQuantize L, FVector_NetQuantizeNormal N);
 	
 };

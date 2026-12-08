@@ -49,6 +49,8 @@ ABasePlayer::ABasePlayer(const FObjectInitializer& ObjectInitializer) : Super(Ob
 	
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	
+	AfterDeathDestroyDelay = 60.f;
+	
 }
 
 void ABasePlayer::OnRep_bIsAiming()
@@ -67,8 +69,10 @@ void ABasePlayer::BeginPlay()
 	if (PC_Ref)
 	{
 		UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC_Ref->GetLocalPlayer());
-		if (!Subsystem || !IMC_Default) return;
-		Subsystem->AddMappingContext(IMC_Default, 0);
+		if (Subsystem || IMC_Default)
+		{
+			Subsystem->AddMappingContext(IMC_Default, 0);
+		}
 	}
 	
 	MannyAnimRef = Cast<UMannequinAnimInstance>(GetMesh()->GetAnimInstance());
@@ -187,10 +191,16 @@ void ABasePlayer::StopCrouch()
 	if (MoveComp) MoveComp->SetCrouch(false);
 }
 
-void ABasePlayer::MC_SpawnBloodPool_Implementation(FVector_NetQuantize L, FVector_NetQuantize N)
+void ABasePlayer::SR_OnDeathAnimEnded_Implementation()
+{
+	if (!GM_Ref) GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
+	if (GM_Ref) GM_Ref->AutoRespawn(GetController(), AfterDeathDestroyDelay);	
+}
+
+void ABasePlayer::MC_SpawnBloodPool_Implementation(FVector_NetQuantize L, FVector_NetQuantizeNormal N)
 {
 	if (!GetMesh() || !BloodPoolDecal) return;
-	UDecalComponent* D = UGameplayStatics::SpawnDecalAtLocation(GetWorld(), BloodPoolDecal, FVector(1.f, 50.f, 50.f), L, N.Rotation(), 10);
+	UDecalComponent* D = UGameplayStatics::SpawnDecalAttached(BloodPoolDecal, FVector(1.f, 50.f, 50.f), GetMesh(), FName("pelvis"), L, N.Rotation(), EAttachLocation::KeepWorldPosition, 0.f);
 	if (!D) return;
 	TWeakObjectPtr<UWorld> WeakWorld = GetWorld();
 	TWeakObjectPtr<UMaterialInstanceDynamic> WeakloodPoolMID = D->CreateDynamicMaterialInstance();
@@ -198,9 +208,9 @@ void ABasePlayer::MC_SpawnBloodPool_Implementation(FVector_NetQuantize L, FVecto
 	FTimerHandle BloodPoolTimerHandle;
 	GetWorldTimerManager().SetTimer(BloodPoolTimerHandle, [WeakWorld, WeakloodPoolMID, El, BloodPoolTimerHandle]() mutable 
 	{
-		if (!WeakloodPoolMID.IsValid() || !WeakWorld.IsValid())
+		if (!WeakloodPoolMID.IsValid())
 		{
-			WeakWorld->GetTimerManager().ClearTimer(BloodPoolTimerHandle);
+			if (WeakWorld.IsValid()) WeakWorld->GetTimerManager().ClearTimer(BloodPoolTimerHandle);
 			return;
 		}
 		El += .02f;
@@ -274,35 +284,33 @@ void ABasePlayer::SR_Use_Implementation()
 void ABasePlayer::SR_OnDeath_Implementation()
 {
 	HealthComponent->Health = 0.f;
-	SR_DropCurrent();
+	if (CurrentItem)
+	{
+		CurrentItem->StopUse();
+		SR_DropCurrent();
+	}
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	// GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
-	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	MC_OnDeath(FMath::RandRange(0, DeathAnims.Num() - 1));
-	FTimerHandle FDeathDestroyHandle;
-	GetWorldTimerManager().SetTimer(FDeathDestroyHandle,    FTimerDelegate::CreateWeakLambda(this, [this](){ Destroy(); }), AfterDeathDestroyDelay, false);
-	if (!GM_Ref) GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
-	if (GM_Ref) GM_Ref->AutoRespawn(GetController());
+	// FTimerHandle FDeathDestroyHandle;
+	// GetWorldTimerManager().SetTimer(FDeathDestroyHandle,    FTimerDelegate::CreateWeakLambda(this, [this]()
+	// {
+	// 	Destroy();
+	// }), AfterDeathDestroyDelay, false);
+	// if (!GM_Ref) GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
+	// if (GM_Ref) GM_Ref->AutoRespawn(GetController(), AfterDeathDestroyDelay);
 }
 
 void ABasePlayer::MC_OnDeath_Implementation(int32 AnimIndex)
 {
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	// GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-	if (DeathAnims.Num() > 0 && DeathAnims.IsValidIndex(AnimIndex)) GetMesh()->PlayAnimation(DeathAnims[AnimIndex], false);
+	if (DeathAnims.Num() > 0 && DeathAnims.IsValidIndex(AnimIndex) && DeathAnims[AnimIndex]) GetMesh()->PlayAnimation(DeathAnims[AnimIndex], false);
 	if (IsLocallyControlled())
 	{
-		if (PC_Ref && PC_Ref->IsLocalController())
-		{
-			FInputModeUIOnly IMUIOnly;
-			IMUIOnly.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-			PC_Ref->SetInputMode(IMUIOnly);
-			PC_Ref->bShowMouseCursor = true;
-		}
 		CameraBoom->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, FName("root"));
 		Camera->AttachToComponent(CameraBoom, FAttachmentTransformRules::SnapToTargetNotIncludingScale, USpringArmComponent::SocketName);
 		CameraBoom->SetRelativeLocation(FVector::ZeroVector);

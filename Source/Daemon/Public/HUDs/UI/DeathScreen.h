@@ -19,28 +19,41 @@ class DAEMON_API UDeathScreen : public UUserWidget
 public:
 	
 	UPROPERTY(meta = (BindWidget), BlueprintReadOnly)
-	UTextBlock* TCountDown;
+	UTextBlock* PromptText;
 	
 	UPROPERTY(meta = (BindWidget), BlueprintReadOnly)
-	UTextBlock* TInfo;
-	
+	UTextBlock* CmdText;
+		
 	UPROPERTY(meta = (BindWidget), BlueprintReadOnly)
-	UTextBlock* TPrompt;
+	UTextBlock* CountDownText;
 	
 	UPROPERTY(meta = (BindWidget), BlueprintReadOnly)
 	UBackgroundBlur* Blur;
+	
+	UPROPERTY()
+	int32 CountDown;
 	
 	UPROPERTY()
 	bool bRequestedRespawn;
 	
 	virtual void NativeConstruct() override;
 	
+	virtual void NativeDestruct() override;
+	
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 	
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION()
+	void InitDeathScreen(int32 DelayTime);
+	
+	UFUNCTION()
 	void RequestRespawn();
+	
+private:
+	
+	UPROPERTY()
+	FTimerHandle CountDownTimerHandle;
 	
 	
 	

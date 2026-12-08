@@ -143,7 +143,8 @@ float AWeapon::GetAimedFOV_Implementation()
 	return AimedFOV;
 }
 
-void AWeapon::MC_Fire_Implementation(ABasePlayer* User, AActor* Hit1, AActor* Hit2, FVector_NetQuantize L1, FVector_NetQuantize N1, FVector_NetQuantize L2, FVector_NetQuantize N2)
+void AWeapon::MC_Fire_Implementation(ABasePlayer* User, AActor* Hit1, AActor* Hit2, FVector_NetQuantize L1, FVector_NetQuantizeNormal N1, FVector_NetQuantize L2, FVector_NetQuantizeNormal
+                                     N2)
 {
 	if (!User) return;
 	if (User->MannyAnimRef) User->MannyAnimRef->Firing();
