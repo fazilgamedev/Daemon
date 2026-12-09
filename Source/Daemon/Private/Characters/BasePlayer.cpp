@@ -37,8 +37,8 @@ ABasePlayer::ABasePlayer(const FObjectInitializer& ObjectInitializer) : Super(Ob
 	Camera->SetFieldOfView(120.f);
 	Camera->bUsePawnControlRotation = true;
 
-	// PPComp = CreateDefaultSubobject<UPostProcessComponent>(FName("PPComp"));
-	// PPComp->bUnbound = false;
+	PPComp = CreateDefaultSubobject<UPostProcessComponent>(FName("PPComp"));
+	PPComp->bUnbound = false;
 	
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(FName("HealthComponent"));
 	HealthComponent->bAutoDestroyOnOwnerDeath = false;
@@ -69,7 +69,7 @@ void ABasePlayer::BeginPlay()
 	if (PC_Ref)
 	{
 		UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC_Ref->GetLocalPlayer());
-		if (Subsystem || IMC_Default)
+		if (Subsystem && IMC_Default)
 		{
 			Subsystem->AddMappingContext(IMC_Default, 0);
 		}
@@ -294,13 +294,6 @@ void ABasePlayer::SR_OnDeath_Implementation()
 	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	MC_OnDeath(FMath::RandRange(0, DeathAnims.Num() - 1));
-	// FTimerHandle FDeathDestroyHandle;
-	// GetWorldTimerManager().SetTimer(FDeathDestroyHandle,    FTimerDelegate::CreateWeakLambda(this, [this]()
-	// {
-	// 	Destroy();
-	// }), AfterDeathDestroyDelay, false);
-	// if (!GM_Ref) GM_Ref = GetWorld()->GetAuthGameMode<ABaseGameMode>();
-	// if (GM_Ref) GM_Ref->AutoRespawn(GetController(), AfterDeathDestroyDelay);
 }
 
 void ABasePlayer::MC_OnDeath_Implementation(int32 AnimIndex)
@@ -308,6 +301,8 @@ void ABasePlayer::MC_OnDeath_Implementation(int32 AnimIndex)
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	// GetMesh()->SetCollisionProfileName(FName("Ragdoll"));
+	// GetMesh()->SetSimulatePhysics(true);
 	if (DeathAnims.Num() > 0 && DeathAnims.IsValidIndex(AnimIndex) && DeathAnims[AnimIndex]) GetMesh()->PlayAnimation(DeathAnims[AnimIndex], false);
 	if (IsLocallyControlled())
 	{

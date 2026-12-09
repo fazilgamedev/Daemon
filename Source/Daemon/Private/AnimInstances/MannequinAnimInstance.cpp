@@ -59,7 +59,7 @@ void UMannequinAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Rotation.Roll = Pitch;
 	bIsLocallyControlled = PlayerRef->IsLocallyControlled();
 	bIsFalling = MoveComp->IsFalling();
-	bIsMoving = MoveComp->IsMovingOnGround();
+	bIsMoving = Speed > 10.f;
 	bIsSprinting = MoveComp->IsSprinting();
 	bIsSliding = MoveComp->IsSliding();
 	bIsCrouching = MoveComp->IsCrouching();

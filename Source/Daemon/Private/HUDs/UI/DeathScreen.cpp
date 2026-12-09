@@ -28,6 +28,7 @@ void UDeathScreen::NativeDestruct()
 
 FReply UDeathScreen::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
+	if (InKeyEvent.GetKey() == EKeys::Escape) return FReply::Unhandled();
 	if (InKeyEvent.IsRepeat()) return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 	RequestRespawn();
 	return FReply::Handled();
