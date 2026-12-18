@@ -13,6 +13,11 @@ FReply UMainMenu::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& 
 
 void UMainMenu::InitMainMenu()
 {
+	FInputModeUIOnly IMUIOnly;
+	IMUIOnly.SetWidgetToFocus(TakeWidget());
+	IMUIOnly.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
+	GetOwningPlayer()->bShowMouseCursor = true;
+	GetOwningPlayer()->SetInputMode(IMUIOnly);
 	Opt->HostOpt = HostOpt;
 	Opt->JoinOpt = JoinOpt;
 }

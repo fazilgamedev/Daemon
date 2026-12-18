@@ -12,6 +12,8 @@ void UMM_Options::NativeConstruct()
 {
 	Super::NativeConstruct();
 	
+	bIsFocusable = true;
+	
 	HostBtn->OnClicked.AddDynamic(this, &UMM_Options::OnHostBtnClicked);
 	JoinBtn->OnClicked.AddDynamic(this, &UMM_Options::OnJoinBtnClicked);
 	ExitBtn->OnClicked.AddDynamic(this, &UMM_Options::OnExitBtnClicked);
@@ -21,13 +23,15 @@ void UMM_Options::NativeConstruct()
 void UMM_Options::OnHostBtnClicked()
 {
 	if (JoinOpt) JoinOpt->SetVisibility(ESlateVisibility::Collapsed);
-	if (HostOpt) HostOpt->SetVisibility(ESlateVisibility::Visible);
+	if (HostOpt && HostOpt->GetVisibility() != ESlateVisibility::Visible) HostOpt->SetVisibility(ESlateVisibility::Visible);
+	else HostOpt->SetVisibility(ESlateVisibility::Collapsed);
 }
 
 void UMM_Options::OnJoinBtnClicked()
 {
 	if (HostOpt) HostOpt->SetVisibility(ESlateVisibility::Collapsed);
-	if (JoinOpt) JoinOpt->SetVisibility(ESlateVisibility::Visible);
+	if (JoinOpt && JoinOpt->GetVisibility() != ESlateVisibility::Visible) JoinOpt->SetVisibility(ESlateVisibility::Visible);
+	else JoinOpt->SetVisibility(ESlateVisibility::Collapsed);
 }
 
 void UMM_Options::OnExitBtnClicked()
