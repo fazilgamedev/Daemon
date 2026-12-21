@@ -23,15 +23,19 @@ void UMM_Options::NativeConstruct()
 void UMM_Options::OnHostBtnClicked()
 {
 	if (JoinOpt) JoinOpt->SetVisibility(ESlateVisibility::Collapsed);
-	if (HostOpt && HostOpt->GetVisibility() != ESlateVisibility::Visible) HostOpt->SetVisibility(ESlateVisibility::Visible);
-	else HostOpt->SetVisibility(ESlateVisibility::Collapsed);
+	if (HostOpt){
+		if (HostOpt->GetVisibility() != ESlateVisibility::Visible) HostOpt->SetVisibility(ESlateVisibility::Visible);
+		else HostOpt->SetVisibility(ESlateVisibility::Collapsed);
+	}
 }
 
 void UMM_Options::OnJoinBtnClicked()
 {
 	if (HostOpt) HostOpt->SetVisibility(ESlateVisibility::Collapsed);
-	if (JoinOpt && JoinOpt->GetVisibility() != ESlateVisibility::Visible) JoinOpt->SetVisibility(ESlateVisibility::Visible);
-	else JoinOpt->SetVisibility(ESlateVisibility::Collapsed);
+	if (JoinOpt){
+		if (JoinOpt->GetVisibility() != ESlateVisibility::Visible) JoinOpt->SetVisibility(ESlateVisibility::Visible);
+		else JoinOpt->SetVisibility(ESlateVisibility::Collapsed);
+	}
 }
 
 void UMM_Options::OnExitBtnClicked()

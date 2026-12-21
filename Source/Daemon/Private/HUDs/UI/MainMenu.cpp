@@ -4,6 +4,16 @@
 #include "HUDs/UI/MainMenu.h"
 
 #include "HUDs/UI/MM_Options.h"
+#include "Controllers/PCMainMenu.h"
+
+
+void UMainMenu::NativeConstruct()
+{
+	Super::NativeConstruct();
+		
+	bIsFocusable = true;
+	
+}
 
 FReply UMainMenu::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
@@ -11,13 +21,20 @@ FReply UMainMenu::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& 
 	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 }
 
-void UMainMenu::InitMainMenu()
+void UMainMenu::InitMainMenu(APCMainMenu* C)
 {
+	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	FInputModeUIOnly IMUIOnly;
 	IMUIOnly.SetWidgetToFocus(TakeWidget());
 	IMUIOnly.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
-	GetOwningPlayer()->bShowMouseCursor = true;
-	GetOwningPlayer()->SetInputMode(IMUIOnly);
-	Opt->HostOpt = HostOpt;
-	Opt->JoinOpt = JoinOpt;
+	if (C)
+	{
+		C->bShowMouseCursor = true;
+		C->SetInputMode(IMUIOnly);
+	}
+	if (Opt){
+		Opt->HostOpt = HostOpt;
+		Opt->JoinOpt = JoinOpt;
+	}
+	SetKeyboardFocus();
 }

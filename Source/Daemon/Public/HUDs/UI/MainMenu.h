@@ -9,6 +9,7 @@
 class UMM_JoinOptions;
 class UMM_HostOptions;
 class UMM_Options;
+class APCMainMenu;
 /**
  * 
  */
@@ -28,9 +29,11 @@ public:
 	UPROPERTY(meta = (BindWidget), BlueprintReadOnly)
 	UMM_JoinOptions* JoinOpt;
 	
+	virtual void NativeConstruct() override;
+	
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
 	
 	UFUNCTION(BlueprintCallable)
-	void InitMainMenu();
+	void InitMainMenu(APCMainMenu* C);
 	
 };

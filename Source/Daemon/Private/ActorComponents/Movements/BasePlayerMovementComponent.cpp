@@ -139,7 +139,7 @@ void UBasePlayerMovementComponent::SetCrouch(bool bEnable)
 	if (bEnable)
 	{
 		bWantsToCrouch = true;
-		if ((bWantsSprint || Velocity.Size2D() >= MinSlideStartSpeed) && MovementMode == MOVE_Walking)
+		if (!bWantsSlide && (bWantsSprint || Velocity.Size2D() >= MinSlideStartSpeed) && MovementMode == MOVE_Walking)
 		{
 			bWantsSlide = true;
 		}
