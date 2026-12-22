@@ -97,12 +97,6 @@ void UBasePlayerMovementComponent::UpdateCharacterStateBeforeMovement(float Delt
 	Super::UpdateCharacterStateBeforeMovement(DeltaSeconds);
 }
 
-// void UBasePlayerMovementComponent::CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration)
-// {
-// 	if (bWantsSlide && MovementMode == MOVE_Walking) Acceleration = SlideDirection * GetMaxAcceleration();
-// 	Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration);
-// }
-
 void UBasePlayerMovementComponent::UpdateFromCompressedFlags(uint8 Flags)
 {
 	Super::UpdateFromCompressedFlags(Flags);
